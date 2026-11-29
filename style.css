@@ -4872,25 +4872,29 @@ footer {
 .ej-sb-logo-text {
     display: flex;
     flex-direction: column;
-    line-height: 1.15;
+    justify-content: center;
+    gap: 4px;
+    min-width: 0;
     overflow: hidden;
 }
 
 .ej-sb-logo-main {
     font-size: 15px;
     font-weight: 900;
+    line-height: 1.1;
     letter-spacing: -0.01em;
     color: #18181B;
     white-space: nowrap;
 }
 
 .ej-sb-logo-sub {
-    font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-    font-size: 10px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: #71717A;
-    text-transform: uppercase;
+    font-family: inherit;
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: 0.02em;
+    color: #52525B;
+    white-space: nowrap;
 }
 
 /* Sidebar Navigation Scroll Area */
@@ -6317,4 +6321,262 @@ footer {
 
 .admin-seg-red {
     color: #DC2626 !important;
+}
+
+/* ==========================================================================
+   LEGACY LETTER TABS WRITING BOX (TABS 03–07) & SEQUENTIAL UNLOCK (CB212 / ONB204)
+   ========================================================================== */
+
+.legacy-letter-writing-card {
+    margin-top: 22px;
+    border: 2px solid #18181B;
+    border-radius: 12px;
+    box-shadow: 4px 4px 0px #18181B;
+    background: #FFFFFF;
+    overflow: hidden;
+}
+
+.legacy-letter-writing-card .draft-exercise-card-head {
+    background: #FAF8F3;
+    border-bottom: 1.5px solid #E4E4E7;
+}
+
+.legacy-letter-writing-card .draft-writing-textarea {
+    min-height: 220px;
+}
+
+/* Progression Banner on Task 01 Hub (Visible for CB212 / ONB204) */
+.vs-progression-banner {
+    margin: 0 0 18px;
+    padding: 14px 18px;
+    background: #FFFBEB;
+    border: 2px solid #18181B;
+    border-radius: 12px;
+    box-shadow: 3px 3px 0px #18181B;
+}
+
+.vs-progression-banner.all-done {
+    background: #ECFDF5;
+}
+
+.vs-prog-banner-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-bottom: 10px;
+}
+
+.vs-prog-banner-title {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    font-size: 13.5px;
+    color: #18181B;
+}
+
+.vs-prog-class-pill {
+    display: inline-flex;
+    align-items: center;
+    padding: 2px 9px;
+    border-radius: 6px;
+    background: #18181B;
+    color: #FFE55C;
+    font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 0.04em;
+}
+
+.vs-prog-pct {
+    font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+    font-size: 12.5px;
+    font-weight: 800;
+    color: #18181B;
+}
+
+.vs-prog-track {
+    width: 100%;
+    height: 8px;
+    background: #E4E4E7;
+    border: 1.5px solid #18181B;
+    border-radius: 999px;
+    overflow: hidden;
+    margin-bottom: 8px;
+}
+
+.vs-prog-fill {
+    height: 100%;
+    background: #18181B;
+    transition: width 0.25s ease;
+}
+
+.vs-progression-banner.all-done .vs-prog-fill {
+    background: #10B981;
+}
+
+.vs-prog-banner-desc {
+    margin: 0;
+    font-size: 12.5px;
+    line-height: 1.5;
+    color: #3F3F46;
+}
+
+/* Locked & Completed Card States (Home Dashboard & Task 01 Hub) */
+.nb-unit-card.nb-card-locked {
+    background: #F4F4F5;
+    border-style: dashed;
+    border-color: #A1A1AA;
+    box-shadow: 2px 2px 0px #D4D4D8;
+    opacity: 0.78;
+    cursor: not-allowed;
+}
+
+.nb-unit-card.nb-card-locked:hover {
+    transform: none;
+    box-shadow: 2px 2px 0px #D4D4D8;
+    background: #F4F4F5;
+}
+
+.nb-unit-card.nb-card-locked .nb-unit-num {
+    background: #E4E4E7;
+    color: #71717A;
+    border-color: #A1A1AA;
+}
+
+.nb-unit-card.nb-card-locked .nb-card-title,
+.nb-unit-card.nb-card-locked .nb-card-vi {
+    color: #52525B;
+}
+
+.nb-unit-card.nb-card-locked .nb-card-cta {
+    color: #71717A;
+}
+
+.nb-status-badge.status-locked {
+    background: #E4E4E7;
+    color: #52525B;
+    border-color: #A1A1AA;
+}
+
+.nb-status-badge.status-done {
+    background: #DCFCE7;
+    color: #166534;
+    border-color: #16A34A;
+}
+
+/* Sidebar Locked & Completed States */
+.vs-sb-lesson-btn.vs-sb-locked,
+.vs-sb-head-btn.vs-sb-locked {
+    opacity: 0.56;
+    cursor: not-allowed;
+}
+
+.vs-sb-lesson-btn.vs-sb-locked:hover,
+.vs-sb-head-btn.vs-sb-locked:hover {
+    background: transparent;
+    transform: none;
+}
+
+.vs-sb-card.vs-sb-card-locked {
+    border-style: dashed;
+    border-color: #A1A1AA;
+    box-shadow: 2px 2px 0px #D4D4D8;
+}
+
+.vs-sb-state-ico {
+    margin-left: auto;
+    font-size: 11px;
+    flex-shrink: 0;
+}
+
+.vs-sb-state-ico.is-lock {
+    color: #71717A;
+}
+
+.vs-sb-state-ico.is-done {
+    color: #16A34A;
+}
+
+.app-layout.sidebar-collapsed .vs-sb-state-ico {
+    display: none;
+}
+
+/* Lý thuyết chung Jump Card Locked State */
+.dt-purpose-card.dt-card-locked {
+    position: relative;
+    opacity: 0.62;
+    border-style: dashed;
+    cursor: not-allowed;
+}
+
+.dt-purpose-card.dt-card-locked:hover {
+    transform: none;
+}
+
+.dt-lock-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-top: 6px;
+    padding: 2px 7px;
+    border-radius: 999px;
+    background: #E4E4E7;
+    color: #52525B;
+    font-size: 10.5px;
+    font-weight: 700;
+}
+
+/* Quick Search Locked Item */
+.ej-search-result-btn.is-locked {
+    opacity: 0.62;
+    cursor: not-allowed;
+}
+
+/* Floating Progression Toast */
+.vs-progression-toast {
+    position: fixed;
+    left: 50%;
+    bottom: 24px;
+    transform: translate(-50%, 16px);
+    max-width: min(560px, calc(100vw - 32px));
+    padding: 12px 18px;
+    border-radius: 12px;
+    border: 2px solid #18181B;
+    box-shadow: 4px 4px 0px #18181B;
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    line-height: 1.45;
+    z-index: 9999;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease, transform 0.2s ease;
+    cursor: pointer;
+}
+
+.vs-progression-toast.is-lock {
+    background: #FEF3C7;
+    color: #18181B;
+}
+
+.vs-progression-toast.is-unlock {
+    background: #DCFCE7;
+    color: #14532D;
+}
+
+.vs-progression-toast.visible {
+    opacity: 1;
+    transform: translate(-50%, 0);
+    pointer-events: auto;
+}
+
+.vs-toast-ico {
+    margin-top: 2px;
+    font-size: 14px;
+    flex-shrink: 0;
 }

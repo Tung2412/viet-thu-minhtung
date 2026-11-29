@@ -214,6 +214,424 @@ document.addEventListener('DOMContentLoaded', () => {
         return isAdminAccount() || authState.isTeacher;
     }
 
+    // --- Sequential Unlock Progression for CB212 & ONB204 ---
+    const SEQUENTIAL_LOCK_CLASSES = new Set(['CB212', 'ONB204']);
+    const LEGACY_LETTER_TABS = ['cung-cap-thong-tin', 'phan-nan', 'danh-gia', 'xin-loi', 'xin-viec'];
+    const legacyLetterControllers = {};
+    const legacyPromptToTab = {};
+
+    const TASK1_LETTER_TYPES = [
+        {
+            viewId: 'khuyen-nghi',
+            num: '01',
+            label: 'Thư khuyên / đề xuất',
+            matchesLessonId: (id) => /^advice-/.test(String(id || ''))
+        },
+        {
+            viewId: 'hoi-thong-tin',
+            num: '02',
+            label: 'Thư hỏi thông tin',
+            matchesLessonId: (id) => /^inquiry-/.test(String(id || ''))
+        },
+        {
+            viewId: 'cung-cap-thong-tin',
+            num: '03',
+            label: 'Thư cung cấp thông tin',
+            matchesLessonId: (id) => /^cung-cap-thong-tin-/.test(String(id || ''))
+        },
+        {
+            viewId: 'phan-nan',
+            num: '04',
+            label: 'Thư phàn nàn',
+            matchesLessonId: (id) => ['sports-center', 'kitchen-equipment', 'shopee-order', 'restaurant-dinner'].includes(String(id || ''))
+        },
+        {
+            viewId: 'danh-gia',
+            num: '05',
+            label: 'Thư cho đánh giá',
+            matchesLessonId: (id) => ['hotel-feedback', 'bookstore-feedback', 'danh-gia-3'].includes(String(id || ''))
+        },
+        {
+            viewId: 'xin-loi',
+            num: '06',
+            label: 'Thư xin lỗi',
+            matchesLessonId: (id) => /^xin-loi-/.test(String(id || ''))
+        },
+        {
+            viewId: 'xin-viec',
+            num: '07',
+            label: 'Thư xin việc',
+            matchesLessonId: (id) => /^xin-viec-/.test(String(id || ''))
+        }
+    ];
+    const TASK2_LOCKED_VIEWS = new Set(['task2-hub', 'task2-ly-thuyet', 'viet-luan']);
+
+    function isSequentialLockEnforced() {
+        if (!currentAccount) return false;
+        if (isAdminAccount() || authState.isTeacher) return false;
+        const cls = String(currentAccount.className || '').trim().toUpperCase();
+        return SEQUENTIAL_LOCK_CLASSES.has(cls);
+    }
+
+    function getLetterTypeSubmissionCount(typeDef) {
+        const subs = Object.values(authState.submissionsByLessonId || {});
+        let count = 0;
+        subs.forEach(sub => {
+            if (sub && sub.is_submitted && typeDef.matchesLessonId(sub.lesson_id)) {
+                count += 1;
+            }
+        });
+        return count;
+    }
+
+    function getProgressionSnapshot() {
+        const enforced = isSequentialLockEnforced();
+        const className = currentAccount ? String(currentAccount.className || '').trim().toUpperCase() : '';
+        let firstIncompleteBefore = null;
+        let completedCount = 0;
+        const missingTypes = [];
+
+        const types = TASK1_LETTER_TYPES.map((typeDef, index) => {
+            const count = getLetterTypeSubmissionCount(typeDef);
+            const completed = count >= 1;
+            const unlocked = !enforced || firstIncompleteBefore === null;
+            const blockedBy = unlocked ? null : firstIncompleteBefore;
+
+            if (completed) {
+                completedCount += 1;
+            } else {
+                missingTypes.push(typeDef);
+                if (firstIncompleteBefore === null) {
+                    firstIncompleteBefore = typeDef;
+                }
+            }
+
+            return {
+                ...typeDef,
+                index,
+                count,
+                completed,
+                unlocked,
+                blockedBy
+            };
+        });
+
+        const task2Unlocked = !enforced || completedCount === TASK1_LETTER_TYPES.length;
+
+        return {
+            enforced,
+            className,
+            types,
+            completedCount,
+            totalTypes: TASK1_LETTER_TYPES.length,
+            missingTypes,
+            task2Unlocked
+        };
+    }
+
+    function getViewLockInfo(viewId) {
+        if (!viewId) return { locked: false, reason: '' };
+        const snap = getProgressionSnapshot();
+        if (!snap.enforced) return { locked: false, reason: '' };
+
+        if (TASK2_LOCKED_VIEWS.has(viewId)) {
+            if (!snap.task2Unlocked) {
+                const missingNames = snap.missingTypes.map(t => `${t.num} - ${t.label}`).join(', ');
+                return {
+                    locked: true,
+                    reason: `Lớp ${snap.className} cần viết & nộp ít nhất 1 bài ở đủ 7 dạng thư Task 01 (hiện đạt ${snap.completedCount}/${snap.totalTypes}) để mở khóa phần Viết Luận. Còn thiếu: ${missingNames}.`
+                };
+            }
+            return { locked: false, reason: '' };
+        }
+
+        const typeEntry = snap.types.find(t => t.viewId === viewId);
+        if (typeEntry && !typeEntry.unlocked) {
+            const req = typeEntry.blockedBy;
+            return {
+                locked: true,
+                reason: `Lớp ${snap.className}: cần viết & nộp ít nhất 1 bài ở dạng "${req.num} - ${req.label}" trước khi mở khóa "${typeEntry.num} - ${typeEntry.label}".`
+            };
+        }
+
+        return { locked: false, reason: '' };
+    }
+
+    let progressionToastTimer = null;
+    function showProgressionToast(message, variant = 'lock') {
+        if (!message) return;
+        let toast = document.getElementById('vs-progression-toast');
+        if (!toast) {
+            toast = document.createElement('div');
+            toast.id = 'vs-progression-toast';
+            toast.className = 'vs-progression-toast';
+            toast.setAttribute('role', 'status');
+            toast.setAttribute('aria-live', 'polite');
+            toast.addEventListener('click', () => {
+                toast.classList.remove('visible');
+            });
+            document.body.appendChild(toast);
+        }
+        const esc = CLOUD ? CLOUD.escapeHtml : (s => String(s || ''));
+        const iconHtml = variant === 'unlock'
+            ? '<i class="fas fa-unlock-alt vs-toast-ico"></i>'
+            : '<i class="fas fa-lock vs-toast-ico"></i>';
+        toast.className = `vs-progression-toast ${variant === 'unlock' ? 'is-unlock' : 'is-lock'}`;
+        toast.innerHTML = `${iconHtml}<span class="vs-toast-msg">${esc(message)}</span>`;
+
+        // Force reflow so rapid repeated clicks re-trigger subtle animation
+        void toast.offsetWidth;
+        toast.classList.add('visible');
+
+        if (progressionToastTimer) {
+            clearTimeout(progressionToastTimer);
+        }
+        progressionToastTimer = setTimeout(() => {
+            toast.classList.remove('visible');
+        }, 5500);
+    }
+
+    function syncProgressionLocksUI() {
+        const snap = getProgressionSnapshot();
+        const typeByView = {};
+        snap.types.forEach(t => {
+            typeByView[t.viewId] = t;
+        });
+
+        // 1. Sidebar Task 01 lesson buttons (01 - 07)
+        const task1Card = document.getElementById('sb-card-task1');
+        if (task1Card) {
+            task1Card.querySelectorAll('.vs-sb-lesson-btn[data-open-view]').forEach(btn => {
+                const viewId = btn.getAttribute('data-open-view');
+                const entry = typeByView[viewId];
+                if (!entry) return;
+
+                const isLocked = snap.enforced && !entry.unlocked;
+                const isDone = entry.completed;
+                btn.classList.toggle('vs-sb-locked', isLocked);
+                btn.classList.toggle('vs-sb-completed', !isLocked && isDone);
+                btn.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
+
+                let badge = btn.querySelector('.vs-sb-state-ico');
+                if (isLocked) {
+                    if (!badge) {
+                        badge = document.createElement('i');
+                        btn.appendChild(badge);
+                    }
+                    badge.className = 'fas fa-lock vs-sb-state-ico is-lock';
+                    btn.title = getViewLockInfo(viewId).reason;
+                } else if (isDone) {
+                    if (!badge) {
+                        badge = document.createElement('i');
+                        btn.appendChild(badge);
+                    }
+                    badge.className = 'fas fa-check-circle vs-sb-state-ico is-done';
+                    btn.title = `Đã nộp ${entry.count} bài ở dạng này`;
+                } else {
+                    if (badge) badge.remove();
+                    btn.title = entry.label;
+                }
+            });
+        }
+
+        // 2. Sidebar Task 02 card & all Task 02 items
+        const task2Card = document.getElementById('sb-card-task2');
+        const task2Locked = snap.enforced && !snap.task2Unlocked;
+        const task2LockReason = task2Locked ? getViewLockInfo('task2-hub').reason : '';
+        if (task2Card) {
+            task2Card.classList.toggle('vs-sb-card-locked', task2Locked);
+            const headBtn = task2Card.querySelector('.vs-sb-head-btn');
+            if (headBtn) {
+                headBtn.classList.toggle('vs-sb-locked', task2Locked);
+                headBtn.setAttribute('aria-disabled', task2Locked ? 'true' : 'false');
+                let headLock = headBtn.querySelector('.vs-sb-state-ico');
+                if (task2Locked) {
+                    if (!headLock) {
+                        headLock = document.createElement('i');
+                        headBtn.appendChild(headLock);
+                    }
+                    headLock.className = 'fas fa-lock vs-sb-state-ico is-lock';
+                    headBtn.title = task2LockReason;
+                } else {
+                    if (headLock) headLock.remove();
+                    headBtn.title = 'Writing Task 02 - Viết Luận';
+                }
+            }
+            task2Card.querySelectorAll('.vs-sb-lesson-btn').forEach(btn => {
+                btn.classList.toggle('vs-sb-locked', task2Locked);
+                btn.setAttribute('aria-disabled', task2Locked ? 'true' : 'false');
+                let lockIco = btn.querySelector('.vs-sb-state-ico');
+                if (task2Locked) {
+                    if (!lockIco) {
+                        lockIco = document.createElement('i');
+                        btn.appendChild(lockIco);
+                    }
+                    lockIco.className = 'fas fa-lock vs-sb-state-ico is-lock';
+                    btn.title = task2LockReason;
+                } else {
+                    if (lockIco) lockIco.remove();
+                    btn.removeAttribute('title');
+                }
+            });
+        }
+
+        // 3. Home Dashboard Task 02 card
+        const homeTask2Card = document.querySelector('#home-dashboard .nb-unit-card[data-open-view="task2-hub"]');
+        if (homeTask2Card) {
+            const statusBadge = homeTask2Card.querySelector('.nb-status-badge');
+            const ctaEl = homeTask2Card.querySelector('.nb-card-cta');
+            if (statusBadge && !statusBadge.dataset.origHtml) {
+                statusBadge.dataset.origHtml = statusBadge.innerHTML;
+                statusBadge.dataset.origClass = statusBadge.className;
+            }
+            if (ctaEl && !ctaEl.dataset.origHtml) {
+                ctaEl.dataset.origHtml = ctaEl.innerHTML;
+            }
+            homeTask2Card.classList.toggle('nb-card-locked', task2Locked);
+            homeTask2Card.setAttribute('aria-disabled', task2Locked ? 'true' : 'false');
+            if (task2Locked) {
+                homeTask2Card.title = task2LockReason;
+                if (statusBadge) {
+                    statusBadge.className = 'nb-status-badge status-locked';
+                    statusBadge.innerHTML = `<i class="fas fa-lock"></i> ${snap.completedCount}/${snap.totalTypes} dạng thư`;
+                }
+                if (ctaEl) {
+                    ctaEl.innerHTML = `<i class="fas fa-lock"></i> Hoàn thành 7 dạng thư`;
+                }
+            } else {
+                homeTask2Card.removeAttribute('title');
+                if (statusBadge && statusBadge.dataset.origHtml) {
+                    statusBadge.className = statusBadge.dataset.origClass;
+                    statusBadge.innerHTML = statusBadge.dataset.origHtml;
+                }
+                if (ctaEl && ctaEl.dataset.origHtml) {
+                    ctaEl.innerHTML = ctaEl.dataset.origHtml;
+                }
+            }
+        }
+
+        // 4. Task 01 Hub progression banner & 7 letter cards
+        const task1Hub = document.getElementById('task1-hub');
+        if (task1Hub) {
+            const unitsGrid = task1Hub.querySelector('.nb-units-grid');
+            let bannerEl = document.getElementById('task1-progression-banner');
+            if (snap.enforced && unitsGrid) {
+                if (!bannerEl) {
+                    bannerEl = document.createElement('div');
+                    bannerEl.id = 'task1-progression-banner';
+                    bannerEl.className = 'vs-progression-banner';
+                    unitsGrid.parentNode.insertBefore(bannerEl, unitsGrid);
+                }
+                const pct = Math.round((snap.completedCount / snap.totalTypes) * 100);
+                const nextType = snap.missingTypes[0] || null;
+                const esc = CLOUD ? CLOUD.escapeHtml : (s => String(s || ''));
+                bannerEl.style.display = 'block';
+                bannerEl.classList.toggle('all-done', snap.task2Unlocked);
+                bannerEl.innerHTML = `
+                    <div class="vs-prog-banner-top">
+                        <div class="vs-prog-banner-title">
+                            <span class="vs-prog-class-pill">Lớp ${esc(snap.className)}</span>
+                            <strong>${snap.task2Unlocked
+                                ? '✓ Đã hoàn thành đủ 7/7 dạng thư — Phần Viết Luận (Task 02) đã mở khóa!'
+                                : `Lộ trình mở khóa tuần tự: ${snap.completedCount}/${snap.totalTypes} dạng thư`
+                            }</strong>
+                        </div>
+                        <span class="vs-prog-pct">${pct}%</span>
+                    </div>
+                    <div class="vs-prog-track"><div class="vs-prog-fill" style="width:${pct}%;"></div></div>
+                    <p class="vs-prog-banner-desc">${snap.task2Unlocked
+                        ? 'Bạn có thể tự do luyện tập tất cả 7 dạng thư Task 01 và toàn bộ chủ đề Viết Luận Task 02.'
+                        : `Viết &amp; nộp ít nhất 1 bài ở <strong>${esc(nextType.num)} - ${esc(nextType.label)}</strong> để mở khóa dạng tiếp theo. Hoàn thành đủ 7/7 dạng thư sẽ tự động mở khóa phần <strong>Viết Luận (Task 02)</strong>.`
+                    }</p>
+                `;
+            } else if (bannerEl) {
+                bannerEl.style.display = 'none';
+            }
+
+            task1Hub.querySelectorAll('.nb-unit-card[data-open-view]').forEach(card => {
+                const viewId = card.getAttribute('data-open-view');
+                const entry = typeByView[viewId];
+                if (!entry) return;
+
+                const statusBadge = card.querySelector('.nb-status-badge');
+                const ctaEl = card.querySelector('.nb-card-cta');
+                if (statusBadge && !statusBadge.dataset.origHtml) {
+                    statusBadge.dataset.origHtml = statusBadge.innerHTML;
+                    statusBadge.dataset.origClass = statusBadge.className;
+                }
+                if (ctaEl && !ctaEl.dataset.origHtml) {
+                    ctaEl.dataset.origHtml = ctaEl.innerHTML;
+                }
+
+                const isLocked = snap.enforced && !entry.unlocked;
+                card.classList.toggle('nb-card-locked', isLocked);
+                card.classList.toggle('nb-card-done', !isLocked && entry.completed);
+                card.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
+
+                if (isLocked) {
+                    card.title = getViewLockInfo(viewId).reason;
+                    if (statusBadge) {
+                        statusBadge.className = 'nb-status-badge status-locked';
+                        statusBadge.innerHTML = `<i class="fas fa-lock"></i> Chưa mở khóa`;
+                    }
+                    if (ctaEl) {
+                        ctaEl.innerHTML = `<i class="fas fa-lock"></i> Hoàn thành dạng ${entry.blockedBy.num}`;
+                    }
+                } else if (entry.completed) {
+                    card.removeAttribute('title');
+                    if (statusBadge) {
+                        statusBadge.className = 'nb-status-badge status-done';
+                        statusBadge.innerHTML = `<i class="fas fa-check"></i> Đã nộp ${entry.count} bài`;
+                    }
+                    if (ctaEl && ctaEl.dataset.origHtml) {
+                        ctaEl.innerHTML = ctaEl.dataset.origHtml;
+                    }
+                } else {
+                    card.removeAttribute('title');
+                    if (statusBadge && statusBadge.dataset.origHtml) {
+                        statusBadge.className = statusBadge.dataset.origClass;
+                        statusBadge.innerHTML = statusBadge.dataset.origHtml;
+                    }
+                    if (ctaEl && ctaEl.dataset.origHtml) {
+                        ctaEl.innerHTML = ctaEl.dataset.origHtml;
+                    }
+                }
+            });
+        }
+
+        // 5. Lý thuyết chung Task 01 jump cards ([data-jump-tab])
+        document.querySelectorAll('#ly-thuyet [data-jump-tab]').forEach(cardBtn => {
+            const viewId = cardBtn.getAttribute('data-jump-tab');
+            const entry = typeByView[viewId];
+            if (!entry) return;
+            const isLocked = snap.enforced && !entry.unlocked;
+            cardBtn.classList.toggle('dt-card-locked', isLocked);
+            cardBtn.setAttribute('aria-disabled', isLocked ? 'true' : 'false');
+            let lockPill = cardBtn.querySelector('.dt-lock-pill');
+            if (isLocked) {
+                cardBtn.title = getViewLockInfo(viewId).reason;
+                if (!lockPill) {
+                    lockPill = document.createElement('span');
+                    lockPill.className = 'dt-lock-pill';
+                    lockPill.innerHTML = '<i class="fas fa-lock"></i> Chưa mở';
+                    cardBtn.appendChild(lockPill);
+                }
+            } else {
+                cardBtn.removeAttribute('title');
+                if (lockPill) lockPill.remove();
+            }
+        });
+
+        // 6. If the student is currently inside a now-locked view (e.g. right after setting class), redirect safely
+        if (snap.enforced) {
+            const activeTab = document.querySelector('.tab-content.active');
+            const activeId = activeTab ? activeTab.id : '';
+            if (activeId && getViewLockInfo(activeId).locked && typeof navigateToView === 'function') {
+                navigateToView(TASK2_LOCKED_VIEWS.has(activeId) ? 'home-dashboard' : 'task1-hub', { fromBack: true });
+            }
+        }
+    }
+
     // --- Admin Rich Writing Editor (Black #18181B / Red #DC2626 Toggle for Live Bilingual Writing) ---
     const ADMIN_BLACK_HEX = '#18181b';
     const ADMIN_RED_HEX = '#dc2626';
@@ -987,6 +1405,12 @@ document.addEventListener('DOMContentLoaded', () => {
             const tab = document.getElementById('hoi-thong-tin');
             return Boolean(tab && tab.classList.contains('active') && getInquiryLessonId(currentInquiryPromptId) === lessonId);
         }
+        if (legacyPromptToTab[lessonId]) {
+            const tabId = legacyPromptToTab[lessonId];
+            const tab = document.getElementById(tabId);
+            const ctrl = legacyLetterControllers[tabId];
+            return Boolean(tab && tab.classList.contains('active') && ctrl && ctrl.getActivePromptId() === lessonId);
+        }
         const essayTab = document.getElementById('viet-luan');
         return Boolean(essayTab && essayTab.classList.contains('active') && currentEssayTopic === lessonId);
     }
@@ -1165,6 +1589,8 @@ document.addEventListener('DOMContentLoaded', () => {
         // Xóa cache bài sửa cũ (nếu học viên nộp lại bản mới) để chờ đợt trả bài mới chậm nhất sau 6 giờ
         delete authState.reviewsByLessonId[lessonId];
 
+        const beforeSnap = getProgressionSnapshot();
+
         const savedRow = {
             ...(data || payload),
             teacher_score: (data && data.teacher_score) || (existing ? existing.teacher_score : ''),
@@ -1189,6 +1615,8 @@ document.addEventListener('DOMContentLoaded', () => {
                                 renderTeacherFeedbackBox(adviceTeacherFeedbackBox, currentSub);
                             } else if (lessonId === getInquiryLessonId(currentInquiryPromptId)) {
                                 renderTeacherFeedbackBox(inquiryTeacherFeedbackBox, currentSub);
+                            } else if (legacyPromptToTab[lessonId] && legacyLetterControllers[legacyPromptToTab[lessonId]]) {
+                                legacyLetterControllers[legacyPromptToTab[lessonId]].refreshFeedbackBox();
                             } else if (lessonId === currentEssayTopic) {
                                 renderTeacherFeedbackBox(essayTeacherFeedbackBox, currentSub);
                             }
@@ -1196,6 +1624,19 @@ document.addEventListener('DOMContentLoaded', () => {
                     }
                 }).catch(() => {});
             }, jitterMs);
+        }
+
+        syncProgressionLocksUI();
+        if (beforeSnap.enforced) {
+            const afterSnap = getProgressionSnapshot();
+            if (!beforeSnap.task2Unlocked && afterSnap.task2Unlocked) {
+                showProgressionToast('🎉 Chúc mừng! Bạn đã hoàn thành đủ 7/7 dạng thư Task 01 và mở khóa phần Viết Luận (Task 02)!', 'unlock');
+            } else {
+                const newlyUnlocked = afterSnap.types.find((t, idx) => !beforeSnap.types[idx].unlocked && t.unlocked);
+                if (newlyUnlocked) {
+                    showProgressionToast(`🎉 Bạn đã mở khóa dạng thư tiếp theo: ${newlyUnlocked.num} - ${newlyUnlocked.label}!`, 'unlock');
+                }
+            }
         }
 
         if (typeof renderNotificationBell === 'function') {
@@ -1361,8 +1802,16 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     function navigateToView(targetView, options = {}) {
-        if (!targetView) return;
-        const { fromBack = false } = options;
+        if (!targetView) return false;
+        const { fromBack = false, allowExistingSubmission = false } = options;
+
+        if (!allowExistingSubmission) {
+            const lockInfo = getViewLockInfo(targetView);
+            if (lockInfo.locked) {
+                showProgressionToast(lockInfo.reason, 'lock');
+                return false;
+            }
+        }
 
         closeMobileSidebar();
 
@@ -1396,11 +1845,17 @@ document.addEventListener('DOMContentLoaded', () => {
             markReviewAsSeen(getAdviceLessonId(currentAdvicePromptId));
         } else if (targetView === 'hoi-thong-tin' && typeof currentInquiryPromptId !== 'undefined') {
             markReviewAsSeen(getInquiryLessonId(currentInquiryPromptId));
+        } else if (legacyLetterControllers[targetView]) {
+            const activePromptId = legacyLetterControllers[targetView].getActivePromptId();
+            if (activePromptId) {
+                markReviewAsSeen(activePromptId);
+            }
         } else if (targetView === 'viet-luan' && typeof currentEssayTopic !== 'undefined') {
             markReviewAsSeen(currentEssayTopic);
         }
 
         window.scrollTo({ top: 0, behavior: 'smooth' });
+        return true;
     }
 
     // --- Quick Search (⌘K) across Task 01 & Task 02 lessons ---
@@ -1449,20 +1904,31 @@ document.addEventListener('DOMContentLoaded', () => {
             quickSearchDropdown.innerHTML = `<div class="ej-search-empty">Không tìm thấy bài học khớp với “${CLOUD ? CLOUD.escapeHtml(query) : query}”.</div>`;
         } else {
             const esc = CLOUD ? CLOUD.escapeHtml : (s => String(s || ''));
-            quickSearchDropdown.innerHTML = matches.map((item, idx) => `
-                <button type="button" class="ej-search-result-btn" data-qs-idx="${idx}">
+            quickSearchDropdown.innerHTML = matches.map((item, idx) => {
+                const targetViewId = item.essay ? 'viet-luan' : item.view;
+                const lockInfo = getViewLockInfo(targetViewId);
+                return `
+                <button type="button" class="ej-search-result-btn ${lockInfo.locked ? 'is-locked' : ''}" data-qs-idx="${idx}" ${lockInfo.locked ? `title="${esc(lockInfo.reason)}"` : ''}>
                     <div>
-                        <div class="ej-search-res-title">${esc(item.title)}</div>
+                        <div class="ej-search-res-title">${lockInfo.locked ? '<i class="fas fa-lock" style="margin-right:6px;font-size:11px;color:#71717A;"></i>' : ''}${esc(item.title)}</div>
                         <div class="ej-search-res-sub">${esc(item.sub)}</div>
                     </div>
-                    <span class="ej-search-res-tag">${esc(item.tag)}</span>
+                    <span class="ej-search-res-tag">${lockInfo.locked ? 'Đã khóa' : esc(item.tag)}</span>
                 </button>
-            `).join('');
+            `;
+            }).join('');
 
             quickSearchDropdown.querySelectorAll('[data-qs-idx]').forEach(btn => {
                 btn.addEventListener('click', () => {
                     const chosen = matches[parseInt(btn.getAttribute('data-qs-idx'), 10)];
                     if (!chosen) return;
+                    const targetViewId = chosen.essay ? 'viet-luan' : chosen.view;
+                    const lockInfo = getViewLockInfo(targetViewId);
+                    if (lockInfo.locked) {
+                        quickSearchDropdown.style.display = 'none';
+                        showProgressionToast(lockInfo.reason, 'lock');
+                        return;
+                    }
                     quickSearchDropdown.style.display = 'none';
                     if (quickSearchInput) quickSearchInput.value = '';
                     if (chosen.essay && typeof selectEssayTopic === 'function') {
@@ -1564,20 +2030,320 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // --- 3. Sub-tabs Logic for Bookstore/Hotel Feedback ---
-    const promptDropdowns = document.querySelectorAll('.prompt-dropdown');
-    promptDropdowns.forEach(dropdown => {
+    // --- 3. Sub-tabs Logic + Cloud Writing & Submission Boxes for Task 01 Tabs 03–07 ---
+    function extractCleanMockPromptText(promptContentEl) {
+        if (!promptContentEl) return '';
+        const mockContent = promptContentEl.querySelector('.mock-content');
+        if (!mockContent) return '';
+        const clone = mockContent.cloneNode(true);
+        clone.querySelectorAll('.font-size-controls').forEach(el => el.remove());
+        return String(clone.textContent || '')
+            .replace(/\s+\n/g, '\n')
+            .replace(/[ \t]{2,}/g, ' ')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim();
+    }
+
+    function initLegacyLetterTabWriter(tabId) {
+        const tabEl = document.getElementById(tabId);
+        if (!tabEl) return null;
+        const section = tabEl.querySelector('.mock-exam-section');
+        if (!section) return null;
+        const dropdown = section.querySelector('.prompt-dropdown');
+        const tabsContainer = section.querySelector('.prompt-tabs-container');
+        if (!dropdown || !tabsContainer) return null;
+
+        const options = Array.from(dropdown.options || []);
+        options.forEach(opt => {
+            if (opt.value) {
+                legacyPromptToTab[opt.value] = tabId;
+            }
+        });
+
+        let currentPromptId = dropdown.value || (options[0] ? options[0].value : '');
+        let isSubmitting = false;
+        const minWords = 120;
+
+        const getStorageKey = (pid) => getUserScopedKey(`vstep_letter_draft_${pid}`);
+        const getPromptLabel = (pid) => {
+            const found = options.find(o => o.value === pid);
+            return found ? found.textContent.trim() : pid;
+        };
+
+        const panel = document.createElement('article');
+        panel.className = 'draft-exercise-card legacy-letter-writing-card';
+        panel.id = `legacy-writing-card-${tabId}`;
+        panel.innerHTML = `
+            <header class="draft-exercise-card-head">
+                <div class="draft-exercise-head-left">
+                    <span class="draft-exercise-num-pill">Viết bài</span>
+                    <div>
+                        <h3 class="draft-exercise-title" id="legacy-writing-title-${tabId}"></h3>
+                        <div class="draft-exercise-instruction">Viết bài trả lời đề đang chọn tối thiểu 120 từ rồi bấm Nộp bài để lưu &amp; nhận bài sửa chi tiết.</div>
+                    </div>
+                </div>
+            </header>
+            <div class="draft-exercise-card-body">
+                <div>
+                    <textarea
+                        id="legacy-writing-textarea-${tabId}"
+                        rows="11"
+                        maxlength="10000"
+                        spellcheck="false"
+                        placeholder="Dear ...,&#10;&#10;Viết bài thư của bạn ở đây (tối thiểu 120 từ)…"
+                        class="draft-writing-textarea"
+                        data-min-words="${minWords}"
+                    ></textarea>
+                    <p class="draft-writing-counter-row">
+                        <span class="draft-writing-word-num" id="legacy-writing-wc-${tabId}">0 từ</span>
+                        <span>Yêu cầu tối thiểu ${minWords} từ</span>
+                    </p>
+                </div>
+                <div class="writing-teacher-feedback-box" id="legacy-teacher-feedback-${tabId}" style="display: none;"></div>
+            </div>
+            <footer class="draft-exercise-card-footer">
+                <span class="draft-writing-status-text" id="legacy-writing-status-${tabId}">
+                    0/${minWords} từ - cần thêm ${minWords} từ để nộp bài
+                </span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                    <button type="button" class="draft-mini-btn" id="legacy-reset-btn-${tabId}">Viết lại</button>
+                    <button type="button" class="draft-submit-btn unanswered" id="legacy-submit-btn-${tabId}" disabled>
+                        Nộp bài
+                    </button>
+                </div>
+            </footer>
+        `;
+
+        tabsContainer.insertAdjacentElement('afterend', panel);
+
+        const titleEl = document.getElementById(`legacy-writing-title-${tabId}`);
+        const textarea = document.getElementById(`legacy-writing-textarea-${tabId}`);
+        const wcEl = document.getElementById(`legacy-writing-wc-${tabId}`);
+        const statusEl = document.getElementById(`legacy-writing-status-${tabId}`);
+        const feedbackBox = document.getElementById(`legacy-teacher-feedback-${tabId}`);
+        const resetBtn = document.getElementById(`legacy-reset-btn-${tabId}`);
+        const submitBtn = document.getElementById(`legacy-submit-btn-${tabId}`);
+
+        const updateWordState = () => {
+            if (!textarea) return;
+            const wc = countWordsClean(textarea.value);
+            const cloudSub = getCloudSubmission(currentPromptId);
+            const alreadySubmitted = Boolean(cloudSub && cloudSub.is_submitted);
+            const isReady = wc >= minWords;
+
+            if (wcEl) {
+                wcEl.textContent = `${wc} từ`;
+                wcEl.classList.toggle('ready', isReady);
+            }
+            if (statusEl) {
+                if (alreadySubmitted) {
+                    statusEl.textContent = isReady
+                        ? `✓ Đã nộp bài (${wc} từ) — bạn có thể chỉnh sửa và nộp lại.`
+                        : `✓ Đã nộp bài — cần tối thiểu ${minWords} từ để nộp bản cập nhật.`;
+                    statusEl.classList.add('ready');
+                } else if (isReady) {
+                    statusEl.textContent = `✓ Đủ ${wc}/${minWords} từ — sẵn sàng nộp bài!`;
+                    statusEl.classList.add('ready');
+                } else {
+                    const remain = Math.max(0, minWords - wc);
+                    statusEl.textContent = `${wc}/${minWords} từ - cần thêm ${remain} từ để nộp bài`;
+                    statusEl.classList.remove('ready');
+                }
+            }
+            if (submitBtn) {
+                submitBtn.disabled = !isReady || isSubmitting;
+                submitBtn.classList.toggle('unanswered', !isReady);
+                if (!isSubmitting) {
+                    submitBtn.textContent = alreadySubmitted ? 'Nộp lại' : 'Nộp bài';
+                }
+            }
+        };
+
+        const richWriter = createAdminRichWriter({
+            textarea,
+            getStorageKey: () => getStorageKey(currentPromptId),
+            onSync: () => {
+                updateWordState();
+                draftSaver.schedule(getStorageKey(currentPromptId), textarea.value);
+            },
+            isEssay: false
+        });
+
+        const loadPromptState = (pid, { skipScroll = false } = {}) => {
+            if (!pid) return;
+            currentPromptId = pid;
+            if (dropdown.value !== pid) {
+                dropdown.value = pid;
+            }
+            section.querySelectorAll('.prompt-content').forEach(c => c.classList.remove('active'));
+            const activePromptContent = section.querySelector(`#${CSS.escape(pid)}`);
+            if (activePromptContent) {
+                activePromptContent.classList.add('active');
+            }
+
+            if (titleEl) {
+                titleEl.textContent = `Đề đang chọn: ${getPromptLabel(pid)}`;
+            }
+
+            const cloudSub = getCloudSubmission(pid);
+            let saved = '';
+            try {
+                saved = localStorage.getItem(getStorageKey(pid)) || '';
+            } catch (e) {}
+            if (!saved && cloudSub && cloudSub.content) {
+                saved = cloudSub.content;
+                try {
+                    localStorage.setItem(getStorageKey(pid), saved);
+                } catch (e) {}
+            }
+            if (textarea) {
+                textarea.value = saved;
+            }
+            richWriter.setFromTextarea(getStorageKey(pid));
+            renderTeacherFeedbackBox(feedbackBox, cloudSub);
+            updateWordState();
+
+            if (tabEl.classList.contains('active')) {
+                markReviewAsSeen(pid);
+            }
+            if (!skipScroll && panel) {
+                // keep user scroll position natural when changing dropdown
+            }
+        };
+
+        dropdown.addEventListener('change', (e) => {
+            e.stopPropagation();
+            draftSaver.flush();
+            loadPromptState(e.target.value, { skipScroll: true });
+        });
+
+        textarea.addEventListener('input', () => {
+            updateWordState();
+            draftSaver.schedule(getStorageKey(currentPromptId), textarea.value);
+        });
+        textarea.addEventListener('blur', () => draftSaver.flush());
+
+        resetBtn.addEventListener('click', () => {
+            if (textarea.value.trim().length > 0) {
+                if (!confirm('Bạn có chắc muốn xóa nội dung đang viết để viết lại từ đầu?')) {
+                    return;
+                }
+            }
+            const key = getStorageKey(currentPromptId);
+            richWriter.clear(key);
+            draftSaver.cancel(key);
+            try {
+                localStorage.removeItem(key);
+            } catch (e) {}
+            updateWordState();
+            richWriter.focus();
+        });
+
+        submitBtn.addEventListener('click', async () => {
+            const content = textarea.value.trim();
+            const wc = countWordsClean(content);
+            if (wc < minWords || isSubmitting) return;
+
+            const submittedPromptId = currentPromptId;
+            const submittedLevel =
+                CLOUD && typeof CLOUD.inferTargetLevelFromClass === 'function'
+                    ? CLOUD.inferTargetLevelFromClass(currentAccount && currentAccount.className, 'B1')
+                    : 'B1';
+            const existingSub = getCloudSubmission(submittedPromptId);
+            if (
+                existingSub &&
+                existingSub.is_submitted &&
+                String(existingSub.content || '').trim() === content &&
+                String(existingSub.target_level || 'B1').toUpperCase() === submittedLevel &&
+                existingSub.ai_status !== 'error' &&
+                existingSub.ai_status !== 'skipped'
+            ) {
+                if (statusEl) {
+                    statusEl.textContent = `✓ Bài viết và trình độ Level ${submittedLevel} không thay đổi so với lần nộp trước.`;
+                    statusEl.classList.add('ready');
+                }
+                return;
+            }
+
+            const activePromptEl = section.querySelector(`#${CSS.escape(submittedPromptId)}`);
+            const promptText = extractCleanMockPromptText(activePromptEl);
+            const lessonTitle = getCatalogLessonTitle(
+                submittedPromptId,
+                `Task 01 - ${getPromptLabel(submittedPromptId)}`
+            );
+
+            isSubmitting = true;
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Đang nộp...';
+
+            const res = await submitWritingToCloud({
+                taskType: 'task1',
+                lessonId: submittedPromptId,
+                lessonTitle,
+                promptText,
+                content,
+                wordCount: wc,
+                targetLevel: submittedLevel
+            });
+
+            isSubmitting = false;
+            const stillSamePrompt = currentPromptId === submittedPromptId;
+            if (!stillSamePrompt) return;
+
+            if (!res.ok) {
+                submitBtn.disabled = false;
+                submitBtn.textContent = getCloudSubmission(submittedPromptId) ? 'Nộp lại' : 'Nộp bài';
+                if (statusEl) {
+                    statusEl.textContent = `⚠️ Lỗi gửi bài lên Giáo viên: ${res.error}`;
+                    statusEl.classList.remove('ready');
+                }
+                return;
+            }
+
+            renderTeacherFeedbackBox(feedbackBox, res.row);
+            updateWordState();
+            if (feedbackBox && feedbackBox.style.display !== 'none') {
+                feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            }
+        });
+
+        loadPromptState(currentPromptId, { skipScroll: true });
+
+        return {
+            tabId,
+            feedbackBox,
+            getActivePromptId: () => currentPromptId,
+            selectPrompt: (pid, opts) => loadPromptState(pid, opts),
+            hydrateFromCloud: () => loadPromptState(currentPromptId, { skipScroll: true }),
+            refreshFeedbackBox: () => {
+                renderTeacherFeedbackBox(feedbackBox, getCloudSubmission(currentPromptId));
+                updateWordState();
+            },
+            clearLocalInput: () => {
+                if (textarea) textarea.value = '';
+                renderTeacherFeedbackBox(feedbackBox, null);
+                updateWordState();
+            }
+        };
+    }
+
+    LEGACY_LETTER_TABS.forEach(tabId => {
+        const ctrl = initLegacyLetterTabWriter(tabId);
+        if (ctrl) {
+            legacyLetterControllers[tabId] = ctrl;
+        }
+    });
+
+    // Fallback for any other .prompt-dropdown not belonging to LEGACY_LETTER_TABS
+    document.querySelectorAll('.prompt-dropdown').forEach(dropdown => {
+        const parentTab = dropdown.closest('.tab-content');
+        if (parentTab && legacyLetterControllers[parentTab.id]) return;
         dropdown.addEventListener('change', (e) => {
             e.stopPropagation();
             const targetPrompt = e.target.value;
             const container = dropdown.closest('.mock-exam-section');
-
             if (!container) return;
-
-            // Remove active classes from all prompt contents
             container.querySelectorAll('.prompt-content').forEach(c => c.classList.remove('active'));
-
-            // Set active class
             const activePromptContent = container.querySelector(`#${targetPrompt}`);
             if (activePromptContent) {
                 activePromptContent.classList.add('active');
@@ -4131,6 +4897,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // Bind topic opener cards/buttons
     document.querySelectorAll('[data-open-essay]').forEach(btn => {
         btn.addEventListener('click', () => {
+            const lockInfo = getViewLockInfo('viet-luan');
+            if (lockInfo.locked) {
+                showProgressionToast(lockInfo.reason, 'lock');
+                return;
+            }
             draftSaver.flush();
             const topicId = btn.getAttribute('data-open-essay');
             selectEssayTopic(topicId);
@@ -4323,10 +5094,12 @@ document.addEventListener('DOMContentLoaded', () => {
 
     function openLessonFromNotification(lessonId) {
         if (!lessonId) return;
+        const hasExistingSub = Boolean(getCloudSubmission(lessonId) && getCloudSubmission(lessonId).is_submitted);
+        const navOpts = { allowExistingSubmission: hasExistingSub };
         if (lessonId.startsWith('advice-')) {
             const promptNum = lessonId.replace('advice-', '');
+            if (!navigateToView('khuyen-nghi', navOpts)) return;
             selectAdvicePrompt(promptNum);
-            navigateToView('khuyen-nghi');
             setTimeout(() => {
                 if (adviceTeacherFeedbackBox && adviceTeacherFeedbackBox.style.display !== 'none') {
                     adviceTeacherFeedbackBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -4334,16 +5107,26 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 120);
         } else if (lessonId.startsWith('inquiry-')) {
             const promptNum = lessonId.replace('inquiry-', '');
+            if (!navigateToView('hoi-thong-tin', navOpts)) return;
             selectInquiryPrompt(promptNum);
-            navigateToView('hoi-thong-tin');
             setTimeout(() => {
                 if (inquiryTeacherFeedbackBox && inquiryTeacherFeedbackBox.style.display !== 'none') {
                     inquiryTeacherFeedbackBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }
             }, 120);
+        } else if (legacyPromptToTab[lessonId] && legacyLetterControllers[legacyPromptToTab[lessonId]]) {
+            const tabId = legacyPromptToTab[lessonId];
+            const ctrl = legacyLetterControllers[tabId];
+            if (!navigateToView(tabId, navOpts)) return;
+            ctrl.selectPrompt(lessonId, { skipScroll: true });
+            setTimeout(() => {
+                if (ctrl.feedbackBox && ctrl.feedbackBox.style.display !== 'none') {
+                    ctrl.feedbackBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            }, 120);
         } else if (ESSAY_TOPICS[lessonId]) {
+            if (!navigateToView('viet-luan', navOpts)) return;
             selectEssayTopic(lessonId);
-            navigateToView('viet-luan');
             setTimeout(() => {
                 if (essayTeacherFeedbackBox && essayTeacherFeedbackBox.style.display !== 'none') {
                     essayTeacherFeedbackBox.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -4490,7 +5273,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 renderMySubmissionsView();
                 renderTeacherFeedbackBox(adviceTeacherFeedbackBox, getCloudSubmission(getAdviceLessonId(currentAdvicePromptId)));
                 renderTeacherFeedbackBox(inquiryTeacherFeedbackBox, getCloudSubmission(getInquiryLessonId(currentInquiryPromptId)));
+                Object.values(legacyLetterControllers).forEach(ctrl => ctrl.refreshFeedbackBox());
                 renderTeacherFeedbackBox(essayTeacherFeedbackBox, getCloudSubmission(currentEssayTopic));
+                syncProgressionLocksUI();
             }
         } catch (e) {} finally {
             reviewsRefreshInFlight = false;
@@ -4667,13 +5452,16 @@ document.addEventListener('DOMContentLoaded', () => {
         renderNotificationBell();
         renderMySubmissionsView();
         syncAllAdminRichEditors();
+        syncProgressionLocksUI();
     }
 
     function hydrateWritingViewsFromCloud() {
         selectAdvicePrompt(currentAdvicePromptId, { skipScroll: true });
         selectInquiryPrompt(currentInquiryPromptId, { skipScroll: true });
+        Object.values(legacyLetterControllers).forEach(ctrl => ctrl.hydrateFromCloud());
         selectEssayTopic(currentEssayTopic, { skipResetTimer: true, skipScroll: true });
         renderMySubmissionsView();
+        syncProgressionLocksUI();
     }
 
     function resetLocalSessionState() {
@@ -4696,8 +5484,10 @@ document.addEventListener('DOMContentLoaded', () => {
         authState.authLoading = false;
         if (adviceTextarea) adviceTextarea.value = '';
         if (inquiryTextarea) inquiryTextarea.value = '';
+        Object.values(legacyLetterControllers).forEach(ctrl => ctrl.clearLocalInput());
         if (essayTextarea) essayTextarea.value = '';
         syncAllAdminRichEditors();
+        syncProgressionLocksUI();
         isCurrentAdviceSubmitted = false;
         isCurrentInquirySubmitted = false;
         syncAdviceSampleUI(false);
