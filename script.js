@@ -1713,15 +1713,45 @@ document.addEventListener('DOMContentLoaded', () => {
         sidebarBackdrop.addEventListener('click', closeMobileSidebar);
     }
 
-    // Collapsible Task 01 / Task 02 accordion cards inside sidebar
+    // Collapsible Task 01 / Task 02 accordion sections inside sidebar (auto-collapse inactive task, matching VSTEP Speaking)
+    const sbAccordionCardIds = ['sb-card-task1', 'sb-card-task2'];
+
+    function setSidebarCardCollapsed(cardId, collapsed) {
+        const cardEl = document.getElementById(cardId);
+        if (!cardEl) return;
+        cardEl.classList.toggle('collapsed', collapsed);
+        const toggleBtn = document.querySelector(`[data-sb-toggle="${cardId}"]`);
+        if (toggleBtn) {
+            toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        }
+    }
+
+    function syncSidebarAccordionForView(viewId) {
+        const meta = VIEW_META[viewId] || VIEW_META['home-dashboard'];
+        const activeCardId =
+            meta.mode === 'task1'
+                ? 'sb-card-task1'
+                : meta.mode === 'task2'
+                    ? 'sb-card-task2'
+                    : '';
+        sbAccordionCardIds.forEach(cardId => {
+            setSidebarCardCollapsed(cardId, cardId !== activeCardId);
+        });
+    }
+
     document.querySelectorAll('[data-sb-toggle]').forEach(toggleBtn => {
         toggleBtn.addEventListener('click', (e) => {
             e.stopPropagation();
             const targetId = toggleBtn.getAttribute('data-sb-toggle');
             const cardEl = targetId ? document.getElementById(targetId) : null;
             if (!cardEl) return;
-            const collapsed = cardEl.classList.toggle('collapsed');
-            toggleBtn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+            const willOpen = cardEl.classList.contains('collapsed');
+            setSidebarCardCollapsed(targetId, !willOpen);
+            if (willOpen) {
+                sbAccordionCardIds.forEach(otherId => {
+                    if (otherId !== targetId) setSidebarCardCollapsed(otherId, true);
+                });
+            }
         });
     });
 
@@ -1755,10 +1785,11 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         }
 
-        // Highlight active item in sidebar
+        // Highlight active item & auto-sync accordion in sidebar
         sidebarItems.forEach(item => {
             item.classList.toggle('active', item.getAttribute('data-sb-view') === viewId);
         });
+        syncSidebarAccordionForView(viewId);
 
         if (brandTagEl && brandTitleEl) {
             if (meta.mode === 'task1') {

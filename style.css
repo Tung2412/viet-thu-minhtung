@@ -4794,11 +4794,11 @@ footer {
     min-height: 54px;
 }
 
-/* Warm Studio-Paper Left Sidebar */
+/* Airy Flat Neo-Brutalist Left Sidebar (Matching VSTEP Speaking layout, VSTEP Writing palette) */
 .ej-sidebar {
     width: 266px;
     flex: 0 0 266px;
-    background: #F4F1EA;
+    background: #FFFFFF;
     border-right: 2px solid #18181B;
     display: flex;
     flex-direction: column;
@@ -4828,11 +4828,11 @@ footer {
 .ej-sidebar-header {
     height: 60px;
     min-height: 60px;
-    padding: 0 16px;
+    padding: 0 14px;
     border-bottom: 2px solid #18181B;
     display: flex;
     align-items: center;
-    background: #F4F1EA;
+    background: #FAF9F6;
     flex-shrink: 0;
 }
 
@@ -4852,10 +4852,10 @@ footer {
 .ej-sb-logo-badge {
     width: 36px;
     height: 36px;
-    border-radius: 10px;
+    border-radius: 0;
     background: #18181B;
     border: 2px solid #18181B;
-    box-shadow: 3px 3px 0px #FFE55C;
+    box-shadow: 2px 2px 0px #FFE55C;
     color: #FFE55C;
     font-size: 15px;
     display: inline-flex;
@@ -4873,7 +4873,7 @@ footer {
     display: flex;
     flex-direction: column;
     justify-content: center;
-    gap: 4px;
+    gap: 3px;
     min-width: 0;
     overflow: hidden;
 }
@@ -4882,7 +4882,7 @@ footer {
     font-size: 15px;
     font-weight: 900;
     line-height: 1.1;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     color: #18181B;
     white-space: nowrap;
 }
@@ -4890,9 +4890,9 @@ footer {
 .ej-sb-logo-sub {
     font-family: inherit;
     font-size: 11px;
-    font-weight: 600;
+    font-weight: 700;
     line-height: 1.15;
-    letter-spacing: 0.02em;
+    letter-spacing: 0.01em;
     color: #52525B;
     white-space: nowrap;
 }
@@ -4903,7 +4903,8 @@ footer {
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
-    padding: 14px 12px 24px;
+    padding: 14px 12px 20px;
+    background: #FFFFFF;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -4921,19 +4922,21 @@ footer {
 .ej-sb-group {
     display: flex;
     flex-direction: column;
-    gap: 6px;
+    gap: 5px;
+    padding-bottom: 12px;
+    border-bottom: 1.5px solid #E4E4E7;
     flex-shrink: 0;
 }
 
-/* Soft Neo-Brutalist Navigation Item (Inverted Ink-Black Active Polarity!) */
+/* Airy Flat Neo-Brutalist Navigation Item (Inverted Ink-Black Active with Writing Yellow Accent) */
 .ej-sb-item {
     width: 100%;
     display: flex;
     align-items: center;
     gap: 10px;
-    padding: 9px 12px;
+    padding: 9px 11px;
     border: 2px solid transparent;
-    border-radius: 10px;
+    border-radius: 0;
     background: transparent;
     color: #27272A;
     font-family: inherit;
@@ -4941,11 +4944,12 @@ footer {
     font-weight: 700;
     text-align: left;
     cursor: pointer;
-    transition: background-color 0.12s ease, border-color 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
+    transition: background-color 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
 
 .ej-sb-item:hover {
-    background: #EAE5DA;
+    background: #FAF9F6;
+    border-color: #18181B;
     color: #18181B;
 }
 
@@ -4963,6 +4967,7 @@ footer {
 
 .ej-sb-item.active .ej-sb-count {
     background: #FFE55C;
+    border-color: #FFE55C;
     color: #18181B;
 }
 
@@ -4985,56 +4990,63 @@ footer {
     font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
     font-size: 11px;
     font-weight: 800;
-    padding: 2px 7px;
-    border-radius: 999px;
-    background: #18181B;
-    color: #FFFFFF;
+    padding: 1px 6px;
+    border-radius: 0;
+    border: 1.5px solid #18181B;
+    background: #FAF9F6;
+    color: #18181B;
     flex-shrink: 0;
 }
 
-/* Distinctive Collapsible Neo-Brutalist Task Accordion Cards */
+/* Flat Uncluttered Collapsible Task Sections */
 .vs-sb-card {
     flex-shrink: 0;
-    background: #FFFFFF;
-    border: 2px solid #18181B;
-    border-radius: 12px;
-    box-shadow: 3px 3px 0px #18181B;
-    overflow: hidden;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    overflow: visible;
 }
 
 .vs-sb-card-head {
     display: flex;
     align-items: center;
-    padding: 4px;
+    padding: 0;
     gap: 4px;
-    border-bottom: 1.5px solid #E4E4E7;
-    background: #FFFFFF;
+    border-bottom: none;
+    background: transparent;
+    margin-bottom: 6px;
 }
 
 .vs-sb-card.collapsed .vs-sb-card-head {
-    border-bottom: none;
+    margin-bottom: 0;
 }
 
 .vs-sb-head-btn {
     flex: 1;
-    padding: 7px 8px;
-    border-radius: 8px;
+    padding: 8px 10px;
+    border-radius: 0;
     font-size: 13px;
 }
 
 .vs-sb-head-btn.active {
-    box-shadow: 2px 2px 0px #FFE55C;
+    box-shadow: 3px 3px 0px #FFE55C;
 }
 
 .vs-sb-task-pill {
     font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
     font-size: 10.5px;
     font-weight: 800;
-    padding: 2px 6px;
-    border-radius: 6px;
-    border: 1.5px solid #18181B;
+    width: 24px;
+    height: 24px;
+    padding: 0;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 0;
+    border: 2px solid #18181B;
     flex-shrink: 0;
-    line-height: 1.2;
+    line-height: 1;
 }
 
 .vs-sb-task-pill.t1 {
@@ -5047,11 +5059,23 @@ footer {
     color: #3730A3;
 }
 
+.ej-sb-item.active .vs-sb-task-pill.t1 {
+    background: #FFE55C;
+    border-color: #FFE55C;
+    color: #18181B;
+}
+
+.ej-sb-item.active .vs-sb-task-pill.t2 {
+    background: #DDD6FE;
+    border-color: #DDD6FE;
+    color: #3730A3;
+}
+
 .vs-sb-acc-toggle {
-    width: 28px;
-    height: 28px;
-    border: none;
-    border-radius: 7px;
+    width: 30px;
+    height: 30px;
+    border: 1.5px solid transparent;
+    border-radius: 0;
     background: transparent;
     color: #52525B;
     display: inline-flex;
@@ -5060,11 +5084,12 @@ footer {
     font-size: 11px;
     cursor: pointer;
     flex-shrink: 0;
-    transition: background-color 0.12s ease, transform 0.18s ease;
+    transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.18s ease;
 }
 
 .vs-sb-acc-toggle:hover {
-    background: #F4F4F5;
+    background: #FAF9F6;
+    border-color: #18181B;
     color: #18181B;
 }
 
@@ -5073,72 +5098,113 @@ footer {
 }
 
 .vs-sb-card-list {
-    padding: 6px;
+    padding: 2px 0 6px;
     display: flex;
     flex-direction: column;
-    gap: 2px;
-    background: #FFFFFF;
+    gap: 3px;
+    background: transparent;
 }
 
 .vs-sb-card.collapsed .vs-sb-card-list {
     display: none;
 }
 
+.vs-sb-subdivider {
+    font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: #71717A;
+    padding: 6px 6px 5px;
+    margin-bottom: 3px;
+    border-bottom: 1px solid #E4E4E7;
+}
+
 .vs-sb-lesson-btn {
     width: 100%;
     display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 8px;
+    gap: 9px;
+    padding: 7px 9px;
     border: 1.5px solid transparent;
-    border-radius: 7px;
+    border-radius: 6px;
     background: transparent;
-    color: #3F3F46;
+    color: #27272A;
     font-family: inherit;
-    font-size: 12.5px;
+    font-size: 12.8px;
     font-weight: 500;
     text-align: left;
     cursor: pointer;
-    line-height: 1.3;
+    line-height: 1.35;
     transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease;
 }
 
 .vs-sb-lesson-btn:hover {
-    background: #FAF8F3;
-    border-color: #18181B;
+    background: #FAF9F6;
+    border-color: #D4D4D8;
     color: #18181B;
     font-weight: 600;
 }
 
+.vs-sb-lesson-btn.active {
+    background: #FEF9C3;
+    border-color: #18181B;
+    color: #18181B;
+    font-weight: 700;
+}
+
 .vs-sb-num {
-    font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
-    font-size: 10px;
-    font-weight: 800;
-    padding: 2px 5px;
-    border-radius: 5px;
+    min-width: 24px;
+    height: 22px;
+    padding: 0 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 4px;
     background: #F4F1EA;
+    border: 1px solid #E4E4E7;
     color: #52525B;
+    font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 700;
     flex-shrink: 0;
 }
 
-.vs-sb-lesson-btn:hover .vs-sb-num {
+.vs-sb-lesson-btn:hover .vs-sb-num,
+.vs-sb-lesson-btn.active .vs-sb-num {
     background: #FFE55C;
+    border-color: #18181B;
     color: #18181B;
 }
 
-.vs-sb-lesson-btn.submitted::after {
-    content: "✓";
-    margin-left: auto;
-    font-size: 11px;
-    font-weight: 800;
-    color: #16A34A;
+.vs-sb-topic-text {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
-/* Sidebar Footer: Progress Card + Collapse Button */
+.vs-sb-lesson-btn.submitted:not(.vs-sb-locked)::after {
+    content: "✓";
+    margin-left: auto;
+    font-family: 'JetBrains Mono', ui-monospace, Menlo, monospace;
+    font-size: 10.5px;
+    font-weight: 800;
+    padding: 1px 6px;
+    border-radius: 4px;
+    background: #DCFCE7;
+    border: 1px solid #86EFAC;
+    color: #166534;
+    flex-shrink: 0;
+}
+
+/* Clean Neo-Brutalist Sidebar Footer: Progress Card + Collapse Button */
 .vs-sb-footer {
     padding: 12px;
     border-top: 2px solid #18181B;
-    background: #EDE8DC;
+    background: #FAF9F6;
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -5148,8 +5214,8 @@ footer {
 .vs-sb-progress-card {
     background: #FFFFFF;
     border: 2px solid #18181B;
-    border-radius: 10px;
-    box-shadow: 2px 2px 0px #18181B;
+    border-radius: 0;
+    box-shadow: 3px 3px 0px #18181B;
     padding: 9px 11px;
 }
 
@@ -5170,8 +5236,8 @@ footer {
 
 .vs-sb-progress-track {
     width: 100%;
-    height: 8px;
-    border-radius: 999px;
+    height: 9px;
+    border-radius: 0;
     background: #F4F1EA;
     border: 1.5px solid #18181B;
     overflow: hidden;
@@ -5188,7 +5254,7 @@ footer {
     height: 34px;
     padding: 0 11px;
     border: 2px solid #18181B;
-    border-radius: 9px;
+    border-radius: 0;
     background: #FFFFFF;
     color: #18181B;
     font-family: inherit;
@@ -5209,8 +5275,8 @@ footer {
 
 /* Collapsed Desktop Icon Rail */
 .app-layout.sidebar-collapsed .ej-sidebar {
-    width: 72px;
-    flex: 0 0 72px;
+    width: 70px;
+    flex: 0 0 70px;
 }
 
 .app-layout.sidebar-collapsed .ej-sb-logo-text,
@@ -5233,12 +5299,13 @@ footer {
 }
 
 .app-layout.sidebar-collapsed .vs-sb-card {
-    box-shadow: 2px 2px 0px #18181B;
+    box-shadow: none;
 }
 
 .app-layout.sidebar-collapsed .vs-sb-card-head {
     border-bottom: none;
     justify-content: center;
+    margin-bottom: 0;
 }
 
 .app-layout.sidebar-collapsed .vs-sb-collapse-footer-btn i {
@@ -6477,13 +6544,33 @@ footer {
 .vs-sb-lesson-btn.vs-sb-locked:hover,
 .vs-sb-head-btn.vs-sb-locked:hover {
     background: transparent;
+    border-color: transparent;
+    color: #3F3F46;
+    font-weight: 500;
     transform: none;
 }
 
+.vs-sb-head-btn.vs-sb-locked:hover {
+    font-weight: 700;
+}
+
+.vs-sb-lesson-btn.vs-sb-locked:hover .vs-sb-num {
+    background: #F4F1EA;
+    border-color: #E4E4E7;
+    color: #52525B;
+}
+
 .vs-sb-card.vs-sb-card-locked {
-    border-style: dashed;
+    border: none;
+    box-shadow: none;
+}
+
+.vs-sb-card.vs-sb-card-locked .vs-sb-head-btn {
+    border: 1.5px dashed #A1A1AA;
+}
+
+.vs-sb-card.vs-sb-card-locked .vs-sb-head-btn:hover {
     border-color: #A1A1AA;
-    box-shadow: 2px 2px 0px #D4D4D8;
 }
 
 .vs-sb-state-ico {

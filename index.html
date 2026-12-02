@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://cdnjs.cloudflare.com" crossorigin>
     <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400&family=JetBrains+Mono:wght@600;700;800&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=4.9">
+    <link rel="stylesheet" href="style.css?v=5.0">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" media="print" onload="this.media='all'">
     <noscript><link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"></noscript>
 </head>
@@ -48,54 +48,56 @@
                     </button>
                 </div>
 
-                <!-- TASK 01 COLLAPSIBLE CARD -->
-                <div class="vs-sb-card" id="sb-card-task1">
+                <!-- TASK 01 COLLAPSIBLE SECTION -->
+                <div class="vs-sb-card collapsed" id="sb-card-task1">
                     <div class="vs-sb-card-head">
                         <button type="button" class="ej-sb-item vs-sb-head-btn" data-open-view="task1-hub" data-sb-view="task1-hub" title="Writing Task 01 - Viết Thư">
                             <span class="vs-sb-task-pill t1">T1</span>
                             <span class="ej-sb-label">Viết Thư &amp; Email</span>
                         </button>
-                        <button type="button" class="vs-sb-acc-toggle" data-sb-toggle="sb-card-task1" aria-expanded="true" title="Đóng / Mở danh sách Task 01">
+                        <button type="button" class="vs-sb-acc-toggle" data-sb-toggle="sb-card-task1" aria-expanded="false" title="Đóng / Mở danh sách Task 01">
                             <i class="fas fa-chevron-down"></i>
                         </button>
                     </div>
                     <div class="vs-sb-card-list">
-                        <button type="button" class="vs-sb-lesson-btn" data-open-view="ly-thuyet"><span class="vs-sb-num">00</span><span>Lý thuyết chung</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-view="khuyen-nghi"><span class="vs-sb-num">01</span><span>Thư khuyên / đề xuất</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-view="hoi-thong-tin"><span class="vs-sb-num">02</span><span>Thư hỏi thông tin</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-view="cung-cap-thong-tin"><span class="vs-sb-num">03</span><span>Thư cung cấp thông tin</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-view="phan-nan"><span class="vs-sb-num">04</span><span>Thư phàn nàn</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-view="danh-gia"><span class="vs-sb-num">05</span><span>Thư cho đánh giá</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-view="xin-loi"><span class="vs-sb-num">06</span><span>Thư xin lỗi</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-view="xin-viec"><span class="vs-sb-num">07</span><span>Thư xin việc</span></button>
+                        <div class="vs-sb-subdivider">TASK 01 · VIẾT THƯ &amp; EMAIL</div>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-view="ly-thuyet"><span class="vs-sb-num">00</span><span class="vs-sb-topic-text">Lý thuyết chung</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-view="khuyen-nghi"><span class="vs-sb-num">01</span><span class="vs-sb-topic-text">Thư khuyên / đề xuất</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-view="hoi-thong-tin"><span class="vs-sb-num">02</span><span class="vs-sb-topic-text">Thư hỏi thông tin</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-view="cung-cap-thong-tin"><span class="vs-sb-num">03</span><span class="vs-sb-topic-text">Thư cung cấp thông tin</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-view="phan-nan"><span class="vs-sb-num">04</span><span class="vs-sb-topic-text">Thư phàn nàn</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-view="danh-gia"><span class="vs-sb-num">05</span><span class="vs-sb-topic-text">Thư cho đánh giá</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-view="xin-loi"><span class="vs-sb-num">06</span><span class="vs-sb-topic-text">Thư xin lỗi</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-view="xin-viec"><span class="vs-sb-num">07</span><span class="vs-sb-topic-text">Thư xin việc</span></button>
                     </div>
                 </div>
 
-                <!-- TASK 02 COLLAPSIBLE CARD -->
-                <div class="vs-sb-card" id="sb-card-task2">
+                <!-- TASK 02 COLLAPSIBLE SECTION -->
+                <div class="vs-sb-card collapsed" id="sb-card-task2">
                     <div class="vs-sb-card-head">
                         <button type="button" class="ej-sb-item vs-sb-head-btn" data-open-view="task2-hub" data-sb-view="task2-hub" title="Writing Task 02 - Viết Luận">
                             <span class="vs-sb-task-pill t2">T2</span>
                             <span class="ej-sb-label">Viết Luận (Essay)</span>
                         </button>
-                        <button type="button" class="vs-sb-acc-toggle" data-sb-toggle="sb-card-task2" aria-expanded="true" title="Đóng / Mở danh sách Task 02">
+                        <button type="button" class="vs-sb-acc-toggle" data-sb-toggle="sb-card-task2" aria-expanded="false" title="Đóng / Mở danh sách Task 02">
                             <i class="fas fa-chevron-down"></i>
                         </button>
                     </div>
                     <div class="vs-sb-card-list">
-                        <button type="button" class="vs-sb-lesson-btn" data-open-view="task2-ly-thuyet"><span class="vs-sb-num">00</span><span>Lý thuyết chung</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="children-devices" data-sb-lesson-id="children-devices"><span class="vs-sb-num">01</span><span>Trẻ em &amp; Thiết bị</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="fast-fashion" data-sb-lesson-id="fast-fashion"><span class="vs-sb-num">02</span><span>Thời trang nhanh</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="choosing-job" data-sb-lesson-id="choosing-job"><span class="vs-sb-num">03</span><span>Lựa chọn công việc</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="self-employment" data-sb-lesson-id="self-employment"><span class="vs-sb-num">04</span><span>Tự làm chủ</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="traffic-lights" data-sb-lesson-id="traffic-lights"><span class="vs-sb-num">05</span><span>Bỏ đèn giao thông</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="tourism-growth" data-sb-lesson-id="tourism-growth"><span class="vs-sb-num">06</span><span>Tăng lượng khách du lịch</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="leaving-cities" data-sb-lesson-id="leaving-cities"><span class="vs-sb-num">07</span><span>Người trẻ bỏ phố về quê</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="job-hopping" data-sb-lesson-id="job-hopping"><span class="vs-sb-num">08</span><span>Người trẻ nhảy việc</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="parent-teen-conflicts" data-sb-lesson-id="parent-teen-conflicts"><span class="vs-sb-num">09</span><span>Xung đột cha mẹ &amp; tuổi teen</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="youth-stress" data-sb-lesson-id="youth-stress"><span class="vs-sb-num">10</span><span>Căng thẳng ở người trẻ</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="elderly-technology" data-sb-lesson-id="elderly-technology"><span class="vs-sb-num">11</span><span>Người cao tuổi &amp; Công nghệ</span></button>
-                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="glass-office-buildings" data-sb-lesson-id="glass-office-buildings"><span class="vs-sb-num">12</span><span>Tòa nhà văn phòng kính</span></button>
+                        <div class="vs-sb-subdivider">TASK 02 · VIẾT LUẬN (ESSAY)</div>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-view="task2-ly-thuyet"><span class="vs-sb-num">00</span><span class="vs-sb-topic-text">Lý thuyết chung</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="children-devices" data-sb-lesson-id="children-devices"><span class="vs-sb-num">01</span><span class="vs-sb-topic-text">Trẻ em &amp; Thiết bị</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="fast-fashion" data-sb-lesson-id="fast-fashion"><span class="vs-sb-num">02</span><span class="vs-sb-topic-text">Thời trang nhanh</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="choosing-job" data-sb-lesson-id="choosing-job"><span class="vs-sb-num">03</span><span class="vs-sb-topic-text">Lựa chọn công việc</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="self-employment" data-sb-lesson-id="self-employment"><span class="vs-sb-num">04</span><span class="vs-sb-topic-text">Tự làm chủ</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="traffic-lights" data-sb-lesson-id="traffic-lights"><span class="vs-sb-num">05</span><span class="vs-sb-topic-text">Bỏ đèn giao thông</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="tourism-growth" data-sb-lesson-id="tourism-growth"><span class="vs-sb-num">06</span><span class="vs-sb-topic-text">Tăng lượng khách du lịch</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="leaving-cities" data-sb-lesson-id="leaving-cities"><span class="vs-sb-num">07</span><span class="vs-sb-topic-text">Người trẻ bỏ phố về quê</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="job-hopping" data-sb-lesson-id="job-hopping"><span class="vs-sb-num">08</span><span class="vs-sb-topic-text">Người trẻ nhảy việc</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="parent-teen-conflicts" data-sb-lesson-id="parent-teen-conflicts"><span class="vs-sb-num">09</span><span class="vs-sb-topic-text">Xung đột cha mẹ &amp; tuổi teen</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="youth-stress" data-sb-lesson-id="youth-stress"><span class="vs-sb-num">10</span><span class="vs-sb-topic-text">Căng thẳng ở người trẻ</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="elderly-technology" data-sb-lesson-id="elderly-technology"><span class="vs-sb-num">11</span><span class="vs-sb-topic-text">Người cao tuổi &amp; Công nghệ</span></button>
+                        <button type="button" class="vs-sb-lesson-btn" data-open-essay="glass-office-buildings" data-sb-lesson-id="glass-office-buildings"><span class="vs-sb-num">12</span><span class="vs-sb-topic-text">Tòa nhà văn phòng kính</span></button>
                     </div>
                 </div>
             </nav>
@@ -9513,6 +9515,6 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="supabase-config.js?v=4.6"></script>
     <script src="supabase-client.js?v=4.12"></script>
-    <script src="script.js?v=5.4"></script>
+    <script src="script.js?v=5.5"></script>
 </body>
 </html>
